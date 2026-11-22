@@ -1,0 +1,24 @@
+import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import db from '@/lib/db';
+import { verifyToken } from '@/lib/auth';
+
+export async function GET() {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get('token')?.value;
+    if (!token) return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
+
+    const payload = verifyToken(token);
+    if (!payload) return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
+
+    const positions = db.prepare(
+      'SELECT symbol, type, quantity, avg_price FROM positions WHERE user_id = ? ORDER BY id ASC'
+    ).all(payload.userId);
+
+    return NextResponse.json({ positions });
+  } catch (error) {
+    console.error('Positions error:', error);
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+  }
+}
