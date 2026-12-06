@@ -186,8 +186,11 @@ export default function TradePage() {
   const [timeframe, setTimeframe] = useState('1h');
   const [quantity, setQuantity] = useState('');
   const [side, setSide] = useState('BUY');
+  const [orderMode, setOrderMode] = useState('market');
+  const [triggerPrice, setTriggerPrice] = useState('');
   const [placing, setPlacing] = useState(false);
   const [positions, setPositions] = useState([]);
+  const [pendingOrders, setPendingOrders] = useState([]);
 
   async function loadUser() {
     const res = await fetch('/api/me');
@@ -204,6 +207,33 @@ export default function TradePage() {
     if (res.ok) {
       const data = await res.json();
       setPositions(data.positions || []);
+    }
+  }
+
+  async function loadPendingOrders() {
+    const res = await fetch('/api/orders/pending');
+    if (res.ok) {
+      const data = await res.json();
+      setPendingOrders(data.orders || []);
+    }
+  }
+
+  async function checkPendingOrders() {
+    try {
+      const res = await fetch('/api/orders/check-pending', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.triggered && data.triggered.length > 0) {
+          data.triggered.forEach((t) => {
+            toast(`Limit order triggered: ${t.side} ${t.symbol} @ $${t.price}`, 'success');
+          });
+          await loadUser();
+          await loadPositions();
+          await loadPendingOrders();
+        }
+      }
+    } catch {
+      // silent
     }
   }
 
@@ -267,12 +297,25 @@ export default function TradePage() {
   }
 
   useEffect(() => {
-    loadUser();
-    loadPositions();
+    (async () => {
+      await loadUser();
+      await loadPositions();
+      await loadPendingOrders();
+      await checkPendingOrders();
+    })();
   }, []);
 
   useEffect(() => {
+    if (!user) return;
+       const interval = setInterval(() => {
+      checkPendingOrders();
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [user]);
+
+  useEffect(() => {
     loadPrice(selected);
+    setTriggerPrice('');
   }, [selected]);
 
   useEffect(() => {
@@ -282,14 +325,49 @@ export default function TradePage() {
   async function handleOrder(e) {
     e.preventDefault();
 
-    if (!price) {
-      toast('Price not loaded yet', 'error');
-      return;
-    }
-
     const qty = parseFloat(quantity);
     if (!qty || qty <= 0) {
       toast('Enter a valid quantity', 'error');
+      return;
+    }
+
+        if (orderMode !== 'market') {
+      const tp = parseFloat(triggerPrice);
+      if (!tp || tp <= 0) {
+        toast('Enter a valid trigger price', 'error');
+        return;
+      }
+
+      setPlacing(true);
+      const res = await fetch('/api/orders/limit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+               body: JSON.stringify({
+          symbol: selected.symbol,
+          type: selected.type,
+          side,
+          quantity: qty,
+          triggerPrice: tp,
+          orderType: orderMode,
+        }),
+      });
+      const data = await res.json();
+      setPlacing(false);
+
+      if (!res.ok) {
+        toast(data.error || 'Limit order failed', 'error');
+        return;
+      }
+
+      toast(`Limit order placed: ${side} ${qty} ${selected.symbol} @ $${tp}`, 'success');
+      setQuantity('');
+      setTriggerPrice('');
+      await loadPendingOrders();
+      return;
+    }
+
+    if (!price) {
+      toast('Price not loaded yet', 'error');
       return;
     }
 
@@ -320,6 +398,21 @@ export default function TradePage() {
     setQuantity('');
     loadUser();
     loadPositions();
+  }
+
+  async function cancelOrder(orderId) {
+    const res = await fetch('/api/orders/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId }),
+    });
+    if (res.ok) {
+      toast('Order cancelled', 'success');
+      await loadPendingOrders();
+    } else {
+      const data = await res.json();
+      toast(data.error || 'Cancel failed', 'error');
+    }
   }
 
   const qtyNum = parseFloat(quantity) || 0;
@@ -489,15 +582,93 @@ export default function TradePage() {
               </div>
             )}
           </div>
+
+          <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-lg shadow-black/20">
+            <h3 className="text-lg font-semibold text-white mb-4">My Open Orders</h3>
+            {pendingOrders.length === 0 ? (
+              <p className="text-gray-400 text-sm">No open limit orders.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="text-gray-500 text-xs uppercase tracking-wide border-b border-gray-800">
+                      <th className="py-3 pr-4 font-medium">Symbol</th>
+                      <th className="py-3 pr-4 font-medium">Side</th>
+                      <th className="py-3 pr-4 font-medium text-right">Qty</th>
+                      <th className="py-3 pr-4 font-medium text-right">Trigger</th>
+                      <th className="py-3 font-medium text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pendingOrders.map((o) => (
+                      <tr key={o.id} className="border-b border-gray-800/60 last:border-0 hover:bg-gray-800/30 transition">
+                        <td className="py-3 pr-4 text-white font-semibold">
+                          <div className="flex items-center gap-2">
+                            <AssetIcon symbol={o.symbol} type={o.type} size={20} />
+                            <span>{o.symbol}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 pr-4">
+                          <span className={`text-xs font-bold px-2 py-1 rounded ${
+                            o.side === 'BUY' ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'
+                          }`}>
+                            {o.side}
+                          </span>
+                        </td>
+                        <td className="py-3 pr-4 text-gray-300 font-mono text-right">{o.quantity}</td>
+                        <td className="py-3 pr-4 text-amber-400 font-mono text-right">${Number(o.trigger_price).toFixed(2)}</td>
+                        <td className="py-3 text-right">
+                          <button
+                            onClick={() => cancelOrder(o.id)}
+                            className="bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+                          >
+                            Cancel
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 h-fit lg:sticky lg:top-24 shadow-lg shadow-black/20">
           <h3 className="text-lg font-semibold text-white mb-4">Place Order</h3>
 
-          <div className="grid grid-cols-2 gap-2 mb-5">
+                   <div className="grid grid-cols-4 gap-1 mb-3 p-1 bg-gray-800 rounded-lg">
+            {[
+              { value: 'market', label: 'Market' },
+              { value: 'limit', label: 'Limit' },
+              { value: 'stop_loss', label: 'Stop' },
+              { value: 'take_profit', label: 'Take' },
+            ].map((m) => (
+              <button
+                key={m.value}
+                onClick={() => {
+                  setOrderMode(m.value);
+                  if (m.value === 'stop_loss' || m.value === 'take_profit') {
+                    setSide('SELL');
+                  }
+                }}
+                className={`py-1.5 rounded-md text-xs font-semibold transition ${
+                  orderMode === m.value ? 'bg-gray-700 text-white' : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+                    <div className="grid grid-cols-2 gap-2 mb-5">
             <button
-              onClick={() => setSide('BUY')}
-              className={`py-2.5 rounded-lg font-semibold text-sm transition ${
+              onClick={() => {
+                if (orderMode === 'stop_loss' || orderMode === 'take_profit') return;
+                setSide('BUY');
+              }}
+              disabled={orderMode === 'stop_loss' || orderMode === 'take_profit'}
+              className={`py-2.5 rounded-lg font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed ${
                 side === 'BUY'
                   ? 'bg-green-600 text-white shadow-lg shadow-green-600/20'
                   : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
@@ -527,7 +698,29 @@ export default function TradePage() {
             placeholder="0.00"
           />
 
-          {qtyNum > 0 && price && (
+                    {orderMode !== 'market' && (
+            <>
+              <label className="block text-gray-500 text-xs uppercase tracking-wide mb-2">
+                Trigger Price (USD)
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={triggerPrice}
+                onChange={(e) => setTriggerPrice(e.target.value)}
+                className="w-full p-3 rounded-lg bg-gray-800 text-white border border-gray-700 focus:border-blue-600 focus:outline-none mb-2 transition font-mono"
+                placeholder={price ? price : '0.00'}
+              />
+              <p className="text-gray-500 text-xs mb-4">
+                {orderMode === 'limit' && `Executes when market price ${side === 'BUY' ? 'drops to or below' : 'rises to or above'} this value.`}
+                {orderMode === 'stop_loss' && 'Auto-sells when market price drops to or below this value (protects against losses).'}
+                {orderMode === 'take_profit' && 'Auto-sells when market price rises to or above this value (locks in gains).'}
+                {price && ` Current: $${price}`}
+              </p>
+            </>
+          )}
+
+          {orderMode === 'market' && qtyNum > 0 && price && (
             <div className="bg-gray-800/50 border border-gray-700 rounded-lg p-4 mb-4 space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-400">Subtotal</span>
@@ -560,13 +753,13 @@ export default function TradePage() {
             </div>
           )}
 
-          {side === 'BUY' && qtyNum > 0 && !canAfford && (
+          {orderMode === 'market' && side === 'BUY' && qtyNum > 0 && !canAfford && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-300 p-2.5 rounded-lg mb-4 text-xs">
               Insufficient balance — you need {fmtMoney(totalCost)} but have {fmtMoney(user.balance)}.
             </div>
           )}
 
-          {side === 'SELL' && qtyNum > 0 && !canSell && (
+          {orderMode === 'market' && side === 'SELL' && qtyNum > 0 && !canSell && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-300 p-2.5 rounded-lg mb-4 text-xs">
               {currentPosition
                 ? `Insufficient position — you hold ${currentPosition.quantity}.`
@@ -576,14 +769,27 @@ export default function TradePage() {
 
           <button
             onClick={handleOrder}
-            disabled={placing || !price || (side === 'BUY' && !canAfford) || (side === 'SELL' && !canSell)}
+            disabled={
+              placing ||
+              (orderMode === 'market' && !price) ||
+              (orderMode === 'market' && side === 'BUY' && !canAfford) ||
+              (orderMode === 'market' && side === 'SELL' && !canSell)
+            }
             className={`w-full py-3 rounded-lg font-semibold text-white transition disabled:opacity-50 ${
               side === 'BUY'
                 ? 'bg-green-600 hover:bg-green-500 shadow-lg shadow-green-600/20'
                 : 'bg-red-600 hover:bg-red-500 shadow-lg shadow-red-600/20'
             }`}
           >
-            {placing ? 'Placing...' : `${side === 'BUY' ? 'Buy' : 'Sell'} ${selected.symbol}`}
+                       {placing
+              ? 'Placing...'
+              : orderMode === 'market'
+              ? `${side === 'BUY' ? 'Buy' : 'Sell'} ${selected.symbol}`
+              : orderMode === 'limit'
+              ? `Place Limit ${side === 'BUY' ? 'Buy' : 'Sell'}`
+              : orderMode === 'stop_loss'
+              ? 'Place Stop-Loss'
+              : 'Place Take-Profit'}
           </button>
         </div>
       </main>

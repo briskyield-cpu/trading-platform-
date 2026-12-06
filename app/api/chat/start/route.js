@@ -3,8 +3,6 @@ import { cookies } from 'next/headers';
 import db from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
 
-const GREETING = "Hi! I'm the Brisk Yield assistant. How can I help you today?";
-
 export async function POST() {
   try {
     const cookieStore = await cookies();
@@ -18,15 +16,15 @@ export async function POST() {
 
     if (!convo) {
       const info = db.prepare(
-        "INSERT INTO chat_conversations (user_id, status) VALUES (?, 'bot')"
+        "INSERT INTO chat_conversations (user_id, status) VALUES (?, 'human')"
       ).run(payload.userId);
 
       convo = db.prepare('SELECT * FROM chat_conversations WHERE id = ?').get(info.lastInsertRowid);
-
-      db.prepare(`
-        INSERT INTO chat_messages (conversation_id, sender, body)
-        VALUES (?, 'bot', ?)
-      `).run(convo.id, GREETING);
+    } else if (convo.status === 'bot') {
+      db.prepare(
+        "UPDATE chat_conversations SET status = 'human' WHERE id = ?"
+      ).run(convo.id);
+      convo.status = 'human';
     }
 
     const messages = db.prepare(

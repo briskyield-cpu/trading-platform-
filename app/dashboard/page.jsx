@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import AssetIcon from '@/components/AssetIcon';
 import { SkeletonCard, SkeletonRow } from '@/components/Skeleton';
+import { useToast } from '@/components/Toast';
 
 function Icon({ name, className = 'w-5 h-5' }) {
   const paths = {
@@ -52,11 +53,39 @@ function Icon({ name, className = 'w-5 h-5' }) {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const toast = useToast();
   const [user, setUser] = useState(null);
   const [portfolio, setPortfolio] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [pendingOrders, setPendingOrders] = useState([]);
   const [savedProfit, setSavedProfit] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  async function loadPendingOrders() {
+    const res = await fetch('/api/orders/pending');
+    if (res.ok) {
+      const data = await res.json();
+      setPendingOrders(data.orders || []);
+    }
+  }
+
+  async function checkPendingOrders() {
+    try {
+      const res = await fetch('/api/orders/check-pending', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.triggered && data.triggered.length > 0) {
+          data.triggered.forEach((t) => {
+            toast(`Order triggered: ${t.side} ${t.symbol} @ $${t.price}`, 'success');
+          });
+          return true;
+        }
+      }
+    } catch {
+      // silent
+    }
+    return false;
+  }
 
   async function loadData() {
     const meRes = await fetch('/api/me');
@@ -87,12 +116,49 @@ export default function DashboardPage() {
       setSavedProfit(profitData.mySavedProfit || 0);
     }
 
+    await loadPendingOrders();
+
+    const anyTriggered = await checkPendingOrders();
+    if (anyTriggered) {
+      const me2 = await fetch('/api/me');
+      if (me2.ok) {
+        const d = await me2.json();
+        setUser(d.user);
+      }
+      const p2 = await fetch('/api/portfolio');
+      if (p2.ok) {
+        const d = await p2.json();
+        setPortfolio(d);
+      }
+      const h2 = await fetch('/api/orders/history');
+      if (h2.ok) {
+        const d = await h2.json();
+        setOrders(d.orders || []);
+      }
+      await loadPendingOrders();
+    }
+
     setLoading(false);
   }
 
   useEffect(() => {
     loadData();
   }, []);
+
+  async function cancelOrder(orderId) {
+    const res = await fetch('/api/orders/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId }),
+    });
+    if (res.ok) {
+      toast('Order cancelled', 'success');
+      await loadPendingOrders();
+    } else {
+      const data = await res.json();
+      toast(data.error || 'Cancel failed', 'error');
+    }
+  }
 
   if (loading) {
     return (
@@ -168,6 +234,19 @@ export default function DashboardPage() {
     return <span className="text-xs text-gray-500">{side}</span>;
   }
 
+  function orderTypeBadge(type) {
+    if (type === 'limit') {
+      return <span className="text-xs font-bold px-2 py-1 rounded bg-blue-500/10 text-blue-400">LIMIT</span>;
+    }
+    if (type === 'stop_loss') {
+      return <span className="text-xs font-bold px-2 py-1 rounded bg-red-500/10 text-red-400">STOP</span>;
+    }
+    if (type === 'take_profit') {
+      return <span className="text-xs font-bold px-2 py-1 rounded bg-green-500/10 text-green-400">TAKE</span>;
+    }
+    return <span className="text-xs text-gray-500">{type}</span>;
+  }
+
   function orderTotal(o) {
     if (o.side === 'PROFIT_SAVE') {
       if (o.profit_amount !== null && o.profit_amount !== undefined) {
@@ -188,7 +267,6 @@ export default function DashboardPage() {
           <p className="text-gray-400 text-sm">{user.email}</p>
         </div>
 
-        {/* Primary metrics */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <div className="bg-gradient-to-br from-gray-900 to-gray-900/50 border border-gray-800 p-6 rounded-xl shadow-lg shadow-black/20 hover:border-gray-700 transition">
             <div className="flex items-center justify-between mb-3">
@@ -228,7 +306,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Secondary metrics */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <div className="bg-gray-900 border border-gray-800 p-6 rounded-xl shadow-lg shadow-black/20 hover:border-gray-700 transition">
             <div className="flex items-center justify-between mb-3">
@@ -255,7 +332,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Open Positions */}
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 mb-6 shadow-lg shadow-black/20">
           <h3 className="text-lg font-semibold text-white mb-4">Open Positions</h3>
 
@@ -281,7 +357,7 @@ export default function DashboardPage() {
                 <tbody>
                   {positions.map((p) => (
                     <tr key={p.id} className="border-b border-gray-800/60 last:border-0 hover:bg-gray-800/30 transition">
-                                           <td className="py-3 pr-4 text-white font-semibold">
+                      <td className="py-3 pr-4 text-white font-semibold">
                         <div className="flex items-center gap-2">
                           <AssetIcon symbol={p.symbol} type={p.type} size={20} />
                           <span>{p.symbol}</span>
@@ -308,7 +384,56 @@ export default function DashboardPage() {
           )}
         </div>
 
-        {/* Trade History */}
+        {pendingOrders.length > 0 && (
+          <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 mb-6 shadow-lg shadow-black/20">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-white">Pending Orders</h3>
+              <span className="text-xs font-bold px-2 py-1 rounded bg-yellow-500/10 text-yellow-400">
+                {pendingOrders.length} OPEN
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="text-gray-500 text-xs uppercase tracking-wide border-b border-gray-800">
+                    <th className="py-3 pr-4 font-medium">Symbol</th>
+                    <th className="py-3 pr-4 font-medium">Side</th>
+                    <th className="py-3 pr-4 font-medium">Type</th>
+                    <th className="py-3 pr-4 font-medium text-right">Qty</th>
+                    <th className="py-3 pr-4 font-medium text-right">Trigger</th>
+                    <th className="py-3 font-medium text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingOrders.map((o) => (
+                    <tr key={o.id} className="border-b border-gray-800/60 last:border-0 hover:bg-gray-800/30 transition">
+                      <td className="py-3 pr-4 text-white font-semibold">
+                        <div className="flex items-center gap-2">
+                          <AssetIcon symbol={o.symbol} type={o.type} size={20} />
+                          <span>{o.symbol}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-4">{sideBadge(o.side)}</td>
+                      <td className="py-3 pr-4">{orderTypeBadge(o.order_type)}</td>
+                      <td className="py-3 pr-4 text-gray-300 font-mono text-right">{o.quantity}</td>
+                      <td className="py-3 pr-4 text-amber-400 font-mono text-right">${Number(o.trigger_price).toFixed(2)}</td>
+                      <td className="py-3 text-right">
+                        <button
+                          onClick={() => cancelOrder(o.id)}
+                          className="bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+                        >
+                          Cancel
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-lg shadow-black/20">
           <h3 className="text-lg font-semibold text-white mb-4">Trade History</h3>
 
@@ -324,7 +449,7 @@ export default function DashboardPage() {
                     <th className="py-3 pr-4 font-medium">Side</th>
                     <th className="py-3 pr-4 font-medium text-right">Qty</th>
                     <th className="py-3 pr-4 font-medium text-right">Price</th>
-                                        <th className="py-3 pr-4 font-medium text-right">Total</th>
+                    <th className="py-3 pr-4 font-medium text-right">Total</th>
                     <th className="py-3 pr-4 font-medium text-right">Fee</th>
                     <th className="py-3 font-medium">Status</th>
                   </tr>
@@ -337,7 +462,7 @@ export default function DashboardPage() {
                       <td className="py-3 pr-4">{sideBadge(o.side)}</td>
                       <td className="py-3 pr-4 text-gray-300 font-mono text-right">{o.quantity}</td>
                       <td className="py-3 pr-4 text-gray-300 font-mono text-right">{fmt(o.price)}</td>
-                                            <td className="py-3 pr-4 text-gray-300 font-mono text-right">{orderTotal(o)}</td>
+                      <td className="py-3 pr-4 text-gray-300 font-mono text-right">{orderTotal(o)}</td>
                       <td className="py-3 pr-4 text-amber-400 font-mono text-xs text-right">
                         {o.commission && o.commission > 0 ? fmt(o.commission) : '—'}
                       </td>

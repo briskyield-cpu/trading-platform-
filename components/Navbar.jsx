@@ -2,11 +2,41 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import Logo from './Logo';
+import { useToast } from './Toast';
 
 export default function Navbar({ user }) {
   const pathname = usePathname();
   const router = useRouter();
+  const toast = useToast();
+
+  useEffect(() => {
+    if (!user) return;
+
+    let cancelled = false;
+
+    async function checkOrders() {
+      try {
+        const res = await fetch('/api/orders/check-pending', { method: 'POST' });
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (data.triggered && data.triggered.length > 0) {
+          data.triggered.forEach((t) => {
+            toast(`Limit order triggered: ${t.side} ${t.symbol} @ $${t.price}`, 'success');
+          });
+          router.refresh();
+        }
+      } catch {
+        // silent
+      }
+    }
+
+    checkOrders();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, user]);
 
   async function handleLogout() {
     await fetch('/api/logout', { method: 'POST' });

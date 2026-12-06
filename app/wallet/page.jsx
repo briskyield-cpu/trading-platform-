@@ -9,24 +9,18 @@ import AssetIcon from '@/components/AssetIcon';
 import { useToast } from '@/components/Toast';
 
 const CRYPTO_ADDRESSES = {
-  BTC: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
-  USDT: 'TXk9VJmYq7ZR4nH8pL2wE5cF3aB6dG1jK8',
-  ETH: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb',
+  BTC: 'bc1q0m3dmn0hy6dvm0gpu4ah8v8kll0fkgrzept047',
+  USDT: 'TL9pVGwUj2SeM21U2Zv9RQ2xMhScXSvsGT',
+  ETH: '0x663Cceb312A57b4A873D1842dfF10341A29101e6',
 };
 
 const CRYPTO_WARNINGS = {
-  BTC: 'Send only Bitcoin (BTC) to this address. Sending any other asset will result in permanent loss.',
-  USDT: 'Send only Tether (USDT) on the TRC20 network to this address. Sending any other asset or network will result in permanent loss.',
-  ETH: 'Send only Ethereum (ETH) to this address. Sending any other asset will result in permanent loss.',
+  BTC: 'Send only Bitcoin (BTC) on the Bitcoin network to this address. Sending any other asset will result in permanent loss.',
+  USDT: 'Send only Tether (USDT) on the TRC-20 (Tron) network to this address. Sending any other asset or network will result in permanent loss.',
+  ETH: 'Send only Ethereum (ETH) on the ERC-20 (Ethereum) network to this address. Sending any other asset or network will result in permanent loss.',
 };
 
-const BANK_DETAILS = {
-  bank: 'Brisk Yield Demo Bank',
-  accountName: 'Brisk Yield Trading & Investment',
-  accountNumber: '0000000000',
-  swift: 'BRISKDEMO',
-};
-
+const SUPPORT_EMAIL = 'support@briskyieldtrading.com';
 const CRYPTO_LIST = ['BTC', 'USDT', 'ETH'];
 const AMOUNT_PILLS = [100, 500, 1000, 5000, 10000];
 const KYC_THRESHOLD = 10000;
@@ -352,18 +346,26 @@ export default function WalletPage() {
             )}
 
             {depositMethod === 'bank' && (
-              <>
-                <div className="bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 p-3 rounded-lg mb-4 text-sm">
-                  Make sure you copy the account details correctly. Transfers to the wrong account cannot be recovered.
-                </div>
-
-                <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-5">
-                  <CopyField label="Bank" value={BANK_DETAILS.bank} />
-                  <CopyField label="Account Name" value={BANK_DETAILS.accountName} />
-                  <CopyField label="Account Number" value={BANK_DETAILS.accountNumber} />
-                  <CopyField label="SWIFT / BIC" value={BANK_DETAILS.swift} />
-                </div>
-              </>
+              <div className="bg-gray-800 border border-gray-700 rounded-xl p-5 mb-5">
+                <h4 className="text-white font-semibold mb-2">Bank Transfer Funding</h4>
+                <p className="text-gray-300 text-sm leading-relaxed mb-3">
+                  To fund your account by bank transfer, contact our support desk to receive your allocated deposit account details. Each client is assigned a dedicated receiving account for verification and reconciliation.
+                </p>
+                                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new Event('open-chat'));
+                    }
+                  }}
+                  className="w-full bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-2"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                  Open Support Chat
+                </button>
+              </div>
             )}
 
             <form onSubmit={submitDeposit}>

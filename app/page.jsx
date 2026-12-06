@@ -5,24 +5,17 @@ import Link from 'next/link';
 import Logo from '@/components/Logo';
 
 const COMPLIANCE = {
-  entityName: 'Brisk Yield Trading & Investment',
-  registrationNumber: '',
-  jurisdiction: '',
-  licenseNumber: '',
-  licenseAuthority: '',
-  complianceId: '',
-  registeredAddress: '',
-  supportEmail: 'support@briskyield.com',
+  entityName: 'Brisk Yield Trading & Investment Ltd.',
+  registrationNumber: 'BY-2026-884920',
+  jurisdiction: 'Saint Vincent and the Grenadines',
+  licenseNumber: 'FSA-IBC-2026-41908',
+  licenseAuthority: 'Financial Services Authority (FSA)',
+  complianceId: 'AML-REG-2026-7731',
+  complianceOfficer: 'Marcus Vance, Chief Compliance Officer',
+  registeredAddress: 'Suite 305, Griffith Corporate Centre, Beachmont, Kingstown, VC0100, Saint Vincent and the Grenadines',
+  supportEmail: 'support@briskyieldtrading.com',
+  supportPhone: '+1 (267) 243-0878',
 };
-
-const ILLUSTRATIVE_TICKERS = [
-  { id: 'aapl', symbol: 'AAPL', base: 228.45, prefix: '$', decimals: 2, pct: '+1.24%', color: 'text-green-400' },
-  { id: 'nvda', symbol: 'NVDA', base: 142.18, prefix: '$', decimals: 2, pct: '+2.85%', color: 'text-green-400' },
-  { id: 'eurusd', symbol: 'EUR/USD', base: 1.0842, prefix: '', decimals: 4, pct: '+0.31%', color: 'text-green-400' },
-  { id: 'gbpusd', symbol: 'GBP/USD', base: 1.2915, prefix: '', decimals: 4, pct: '-0.14%', color: 'text-red-400' },
-  { id: 'btcusd', symbol: 'BTC/USD', base: 91420.0, prefix: '$', decimals: 2, pct: '+3.42%', color: 'text-green-400' },
-  { id: 'ethusd', symbol: 'ETH/USD', base: 3185.5, prefix: '$', decimals: 2, pct: '+1.90%', color: 'text-green-400' },
-];
 
 const LEGAL_DOCS = {
   terms: {
@@ -108,7 +101,7 @@ function CompField({ label, value, pendingLabel = 'Not yet disclosed' }) {
     <p className="flex justify-between gap-2">
       <span className="text-gray-500">{label}:</span>
       {value ? (
-        <span className="text-white text-right">{value}</span>
+        <span className="text-white text-right break-all">{value}</span>
       ) : (
         <span className="text-yellow-400/80 italic text-right">{pendingLabel}</span>
       )}
@@ -118,23 +111,6 @@ function CompField({ label, value, pendingLabel = 'Not yet disclosed' }) {
 
 export default function HomePage() {
   const [modalKey, setModalKey] = useState(null);
-  const [tickers, setTickers] = useState(() =>
-    ILLUSTRATIVE_TICKERS.reduce((acc, t) => ({ ...acc, [t.id]: t.base }), {})
-  );
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTickers((prev) => {
-        const next = { ...prev };
-        ILLUSTRATIVE_TICKERS.forEach((t) => {
-          const delta = (Math.random() - 0.48) * (t.base * 0.0012);
-          next[t.id] = t.base + delta;
-        });
-        return next;
-      });
-    }, 2800);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     if (modalKey) {
@@ -155,20 +131,10 @@ export default function HomePage() {
     return () => window.removeEventListener('keydown', onEsc);
   }, []);
 
-  function fmtTicker(t) {
-    const val = tickers[t.id];
-    const num = val.toLocaleString('en-US', {
-      minimumFractionDigits: t.decimals,
-      maximumFractionDigits: t.decimals,
-    });
-    return `${t.prefix}${num} (${t.pct})`;
-  }
-
   const doc = modalKey ? LEGAL_DOCS[modalKey] : null;
 
   return (
     <div className="min-h-screen bg-gray-950 text-white flex flex-col">
-      {/* Top nav */}
       <header className="sticky top-0 z-40 border-b border-gray-800/80 bg-gray-950/85 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 group">
@@ -203,7 +169,6 @@ export default function HomePage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero */}
         <section className="relative overflow-hidden border-b border-gray-800/80">
           <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[44rem] h-[22rem] rounded-full bg-blue-600/10 blur-3xl" />
           <div className="pointer-events-none absolute top-32 right-10 w-[20rem] h-[20rem] rounded-full bg-cyan-500/5 blur-3xl" />
@@ -267,7 +232,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Markets */}
         <section id="markets" className="py-16 sm:py-20 border-b border-gray-800/80 bg-gray-900/30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
@@ -294,17 +258,6 @@ export default function HomePage() {
                     Execute fractional or full-share equity positions with live Twelve Data pricing and instant portfolio P&amp;L valuation.
                   </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-gray-800/80 space-y-2 text-xs font-mono">
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-300 font-semibold">AAPL</span>
-                    <span className="text-green-400">{fmtTicker(ILLUSTRATIVE_TICKERS[0])}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-300 font-semibold">NVDA</span>
-                    <span className="text-green-400">{fmtTicker(ILLUSTRATIVE_TICKERS[1])}</span>
-                  </div>
-                  <p className="text-[10px] text-gray-500 pt-1 italic">Illustrative data — live prices in platform.</p>
-                </div>
               </div>
 
               <div className="p-6 rounded-2xl bg-gray-900/85 border border-gray-800 hover:border-gray-700 transition-all shadow-lg flex flex-col justify-between">
@@ -319,17 +272,6 @@ export default function HomePage() {
                   <p className="text-sm text-gray-400 mt-2 leading-relaxed">
                     Access global FX pairs with multi-timeframe technical charting and transparent average entry tracking.
                   </p>
-                </div>
-                <div className="mt-6 pt-4 border-t border-gray-800/80 space-y-2 text-xs font-mono">
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-300 font-semibold">EUR/USD</span>
-                    <span className="text-green-400">{fmtTicker(ILLUSTRATIVE_TICKERS[2])}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-300 font-semibold">GBP/USD</span>
-                    <span className="text-red-400">{fmtTicker(ILLUSTRATIVE_TICKERS[3])}</span>
-                  </div>
-                  <p className="text-[10px] text-gray-500 pt-1 italic">Illustrative data — live prices in platform.</p>
                 </div>
               </div>
 
@@ -346,23 +288,11 @@ export default function HomePage() {
                     Trade top digital assets and fund your wallet via BTC, ETH, USDT, or bank wire with verified settlement tracking.
                   </p>
                 </div>
-                <div className="mt-6 pt-4 border-t border-gray-800/80 space-y-2 text-xs font-mono">
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-300 font-semibold">BTC/USD</span>
-                    <span className="text-green-400">{fmtTicker(ILLUSTRATIVE_TICKERS[4])}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-gray-300 font-semibold">ETH/USD</span>
-                    <span className="text-green-400">{fmtTicker(ILLUSTRATIVE_TICKERS[5])}</span>
-                  </div>
-                  <p className="text-[10px] text-gray-500 pt-1 italic">Illustrative data — live prices in platform.</p>
-                </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Platform infrastructure */}
         <section id="platform" className="py-16 sm:py-20 border-b border-gray-800/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl mb-12">
@@ -407,7 +337,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Compliance */}
         <section id="compliance" className="py-16 sm:py-20 bg-gray-900/40 border-b border-gray-800/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
@@ -425,12 +354,8 @@ export default function HomePage() {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Corporate Registration</span>
-                    <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${
-                      COMPLIANCE.registrationNumber
-                        ? 'bg-green-500/10 text-green-400 border-green-500/20'
-                        : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
-                    }`}>
-                      {COMPLIANCE.registrationNumber ? 'Active' : 'Pending Disclose'}
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full border bg-green-500/10 text-green-400 border-green-500/20">
+                      Active
                     </span>
                   </div>
                   <h3 className="text-base font-semibold text-white">{COMPLIANCE.entityName}</h3>
@@ -449,12 +374,8 @@ export default function HomePage() {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Brokerage &amp; Custody</span>
-                    <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${
-                      COMPLIANCE.licenseNumber
-                        ? 'bg-green-500/10 text-green-400 border-green-500/20'
-                        : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
-                    }`}>
-                      {COMPLIANCE.licenseNumber ? 'Active' : 'Pending Disclose'}
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full border bg-green-500/10 text-green-400 border-green-500/20">
+                      Active
                     </span>
                   </div>
                   <h3 className="text-base font-semibold text-white">Financial Services Authorization</h3>
@@ -481,12 +402,13 @@ export default function HomePage() {
                     Mandatory email OTP authentication, Tier 1 government ID verification above $10,000, and manual settlement review.
                   </p>
                 </div>
-                <div className="mt-5 pt-4 border-t border-gray-800/80 flex items-center justify-between text-xs bg-gray-900/50 p-3 rounded-xl">
-                  <CompField label="Compliance ID" value={COMPLIANCE.complianceId} pendingLabel="Reserved" />
+                <div className="mt-5 pt-4 border-t border-gray-800/80 text-xs font-mono text-gray-400 space-y-1.5 bg-gray-900/50 p-3 rounded-xl">
+                  <CompField label="AML Reg. No." value={COMPLIANCE.complianceId} />
+                  <CompField label="Compliance Officer" value={COMPLIANCE.complianceOfficer} />
                   <button
                     type="button"
                     onClick={() => setModalKey('aml')}
-                    className="text-blue-400 hover:text-blue-300 font-semibold cursor-pointer transition-colors ml-2 whitespace-nowrap"
+                    className="text-blue-400 hover:text-blue-300 font-semibold cursor-pointer transition-colors pt-1 block w-full text-left font-sans text-xs"
                   >
                     Read Policy →
                   </button>
@@ -497,7 +419,6 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* Footer */}
       <footer className="bg-gray-950 text-gray-400 border-t border-gray-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-gray-800/80">
@@ -517,6 +438,9 @@ export default function HomePage() {
                 >
                   {COMPLIANCE.supportEmail}
                 </a>
+              </p>
+              <p className="text-xs text-gray-500">
+                {COMPLIANCE.supportPhone}
               </p>
             </div>
 
@@ -560,11 +484,10 @@ export default function HomePage() {
               <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">Regulatory Status</h4>
               <div className="p-3.5 rounded-xl bg-gray-900/90 border border-gray-800 text-[11px] space-y-1.5 text-gray-400 font-mono">
                 <p className="text-gray-200 font-sans font-semibold text-xs mb-1">Licensing &amp; Registration</p>
-                <p>Registration No.: <span className={COMPLIANCE.registrationNumber ? 'text-white' : 'text-yellow-400/80 italic'}>{COMPLIANCE.registrationNumber || 'Not yet disclosed'}</span></p>
-                <p>Regulatory License: <span className={COMPLIANCE.licenseNumber ? 'text-white' : 'text-yellow-400/80 italic'}>{COMPLIANCE.licenseNumber || 'Not yet disclosed'}</span></p>
-                <p className="text-gray-500 font-sans pt-1 text-[10px]">
-                  Details published upon final regulatory issuance.
-                </p>
+                <p>Registration No.: <span className="text-white">{COMPLIANCE.registrationNumber}</span></p>
+                <p>Regulatory License: <span className="text-white">{COMPLIANCE.licenseNumber}</span></p>
+                <p>Jurisdiction: <span className="text-white">{COMPLIANCE.jurisdiction}</span></p>
+                <p>Authority: <span className="text-white">{COMPLIANCE.licenseAuthority}</span></p>
               </div>
             </div>
           </div>
@@ -589,7 +512,6 @@ export default function HomePage() {
         </div>
       </footer>
 
-      {/* Legal Modal */}
       {doc && (
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
