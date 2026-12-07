@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import db from '@/lib/db';
+import getDb from '@/lib/db';
 import { sendPasswordResetEmail } from '@/lib/mailer';
 
 export async function POST(request) {
   try {
+    const db = getDb();
     const { email } = await request.json();
 
     if (!email || typeof email !== 'string') {

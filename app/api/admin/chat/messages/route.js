@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import db from '@/lib/db';
+import getDb from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
 
 async function getAdmin() {
@@ -16,6 +16,7 @@ async function getAdmin() {
 
 export async function GET(request) {
   try {
+    const db = getDb();
     const payload = await getAdmin();
     if (!payload) return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
 
@@ -49,6 +50,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const db = getDb();
     const payload = await getAdmin();
     if (!payload) return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
 

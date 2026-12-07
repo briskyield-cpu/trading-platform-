@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import db from '@/lib/db';
+import getDb from '@/lib/db';
 import { verifyToken, verifyPassword, hashPassword } from '@/lib/auth';
 
 export async function POST(request) {
   try {
+    const db = getDb();
     const cookieStore = await cookies();
     const token = cookieStore.get('token')?.value;
     if (!token) return NextResponse.json({ error: 'Not logged in' }, { status: 401 });

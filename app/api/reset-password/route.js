@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import db from '@/lib/db';
+import getDb from '@/lib/db';
 import { hashPassword } from '@/lib/auth';
 
 export async function POST(request) {
   try {
+    const db = getDb();
     const { email, code, newPassword } = await request.json();
 
     if (!email || !code || !newPassword) {

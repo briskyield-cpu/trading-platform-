@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import db from '@/lib/db';
+import getDb from '@/lib/db';
 
 export async function POST(request) {
   try {
+    const db = getDb();
     const { email, code } = await request.json();
 
     if (!email || !code) {

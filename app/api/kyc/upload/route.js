@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
-import db from '@/lib/db';
+import getDb from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
 
 const ALLOWED_TYPES = ['passport', 'drivers_license', 'national_id'];
@@ -11,6 +11,7 @@ const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'
 
 export async function POST(request) {
   try {
+    const db = getDb();
     const cookieStore = await cookies();
     const token = cookieStore.get('token')?.value;
     if (!token) return NextResponse.json({ error: 'Not logged in' }, { status: 401 });

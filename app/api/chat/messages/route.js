@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import db from '@/lib/db';
+import getDb from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
 
 async function getAuthUser() {
@@ -13,6 +13,7 @@ async function getAuthUser() {
 
 export async function GET(request) {
   try {
+    const db = getDb();
     const payload = await getAuthUser();
     if (!payload) return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
 
@@ -38,6 +39,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const db = getDb();
     const payload = await getAuthUser();
     if (!payload) return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import db from '@/lib/db';
+import getDb from '@/lib/db';
 import { verifyToken } from '@/lib/auth';
 
 const COMMISSION_RATE = 0.005;
@@ -49,6 +49,7 @@ async function fetchPrice(symbol, type) {
 
 export async function POST() {
   try {
+    const db = getDb();
     const cookieStore = await cookies();
     const token = cookieStore.get('token')?.value;
     if (!token) return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
